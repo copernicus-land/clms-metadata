@@ -55,6 +55,10 @@ class MetadataBuilder:
             )
 
         m = Metadata.model_validate(partial.model_dump())
+        if m.content_date.end < m.content_date.start:
+            raise ValueError(
+                f"Content date end ({m.content_date.end}) is before start ({m.content_date.start}) for {m.name}"
+            )
         return m
 
     def _get_link(

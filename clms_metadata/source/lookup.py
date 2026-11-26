@@ -168,6 +168,9 @@ class LookupSource(MetadataSource):
             temporal_grid_delta = get_relativedelta(
                 metadata.get_attribute(Attributes.TEMPORAL_REPEAT_RATE).value
             )
+            validate_content_date(
+                metadata.content_date, metadata.nominal_date, temporal_grid_delta
+            )
             if not matches_temporal_grid(metadata.content_date, temporal_grid_delta):
                 logger.info(
                     "Calculating content date from nominal date and temporal grid"
@@ -385,6 +388,35 @@ def get_relativedelta(temporal_grid: str) -> relativedelta:
     raise ValueError(f"Unknown temporal grid: {temporal_grid}")
 
 
+def validate_content_date(
+    content_date: ContentDate,
+    nominal_date: datetime.datetime,
+    temporal_grid: relativedelta,
+):
+    """
+    Check that the content date is consistent with itself and with the nominal date.
+    A violation is an error in the source product, so it is raised instead of corrected.
+
+    :param content_date: ContentDate object
+    :param nominal_date: nominal date of the product
+    :param temporal_grid: temporal grid as a relativedelta
+    :raises ValueError: if the end is before the start, or the content date does not overlap
+        the nominal date +/- one temporal grid step
+    """
+    if content_date.end < content_date.start:
+        raise ValueError(
+            f"Content date end ({content_date.end}) is before start ({content_date.start})"
+        )
+    if (
+        content_date.end < nominal_date - temporal_grid
+        or content_date.start > nominal_date + temporal_grid
+    ):
+        raise ValueError(
+            f"Content date ({content_date.start} - {content_date.end}) does not overlap "
+            f"nominal date ({nominal_date}) +/- {temporal_grid}"
+        )
+
+
 def matches_temporal_grid(
     content_date: ContentDate, temporal_grid: relativedelta
 ) -> bool:
@@ -396,12 +428,15 @@ def matches_temporal_grid(
       - the content date interval is 1 day longer than the temporal grid (e.g. month with 31 days)
       - the content date interval is shorter than the temporal grid (e.g. the end of the month February)
 
+    The tolerances are proportional to the temporal grid, capped at 2 days (shorter) and 1 day (longer).
+
     :param content_date: ContentDate object
     :param temporal_grid: temporal grid as a relativedelta
     :return:
     """
     logger.debug("Temporal grid delta: {}", temporal_grid)
-    if content_date.end.time() > datetime.time(hour=23):
+    sub_daily = not (temporal_grid.years or temporal_grid.months or temporal_grid.days)
+    if not sub_daily and content_date.end.time() > datetime.time(hour=23):
         # compare with the next day at 00:00 if the end date time is close to the end of the day
         cmp_date = content_date.end.replace(
             hour=0, minute=0, second=0, microsecond=0
@@ -412,12 +447,21 @@ def matches_temporal_grid(
         cmp_date,
         content_date.start,
     )
-    lower_bound = content_date.start + temporal_grid - datetime.timedelta(days=2)
-    upper_bound = content_date.start + temporal_grid + datetime.timedelta(days=1)
+    grid_length = content_date.start + temporal_grid - content_date.start
+    lower_bound = (
+        content_date.start
+        + temporal_grid
+        - min(datetime.timedelta(days=2), grid_length)
+    )
+    upper_bound = (
+        content_date.start
+        + temporal_grid
+        + min(datetime.timedelta(days=1), grid_length / 2)
+    )
     logger.debug("Content date delta: {}", delta)
     if delta == temporal_grid:
         return True
-    elif temporal_grid + relativedelta(days=1) == delta:
+    elif not sub_daily and temporal_grid + relativedelta(days=1) == delta:
         return True
     elif lower_bound <= cmp_date <= upper_bound:
         return True
@@ -437,6 +481,18 @@ def calculate_content_date(
     :param temporal_grid: temporal grid as relativedelta
     :return: ContentDate object with derived start and end date
     """
+    if not (temporal_grid.years or temporal_grid.months) and temporal_grid.days <= 1:
+        # daily and sub-daily grids: one grid step from the nominal date (start of the nominal day for daily)
+        start = (
+            nominal_date.replace(hour=0, minute=0, second=0, microsecond=0)
+            if temporal_grid.days
+            else nominal_date
+        )
+        return ContentDate(
+            start=start,
+            end=start + temporal_grid - datetime.timedelta(microseconds=1),
+        )
+
     if (nominal_date.day == 1) or (
         temporal_grid.days
         and nominal_date.day % temporal_grid.days == 1
