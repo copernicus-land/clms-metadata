@@ -29,6 +29,10 @@ datasetMapping:
           - regex: "{productTypeKey}_.+_eu-03035-0*(?P<gridLabel>(?P<metricGridSpacing>[1-9]\\d*)m)_V\\d{{3}}_{fileKey}"
             projectionName: "laea"
             SDIResourceIdentifier: "copernicus_r_3035_x_m_hrvpp-st-ppi_p_2017-now_v01_r05,copernicus_r_3035_x_m_hrvpp-st-qflag_p_2017-now_v01_r05"
+          # lowres: EPSG:3857 resampling of the 10m UTM product, mapped to the source (SR) dataset
+          - regex: "{productTypeKey}_.+_EURO-03857-SR(?P<gridLabel>(?P<metricGridSpacing>[1-9]\\d*)m)-R\\d+m_V\\d{{3}}_{fileKey}"
+            projectionName: "utm"
+            SDIResourceIdentifier: "copernicus_r_utm-wgs84_10_m_hrvpp-st-ppi_p_2017-now_v01_r01,copernicus_r_utm-wgs84_10_m_hrvpp-st-qflag_p_2017-now_v01_r01"
         datasets:
           - name: ppi
             fileKey: PPI
@@ -55,6 +59,11 @@ datasetMapping:
             projectionName: "laea"
             templates:
               SDIResourceIdentifier: copernicus_r_3035_x_m_hrvpp-{productTypeShort}-{name}_p_2017-now_v01_r05
+          # lowres: EPSG:3857 resampling of the 10m UTM product, mapped to the source (SR) dataset
+          - regex: "{productTypeKey}_.+_EURO-03857-SR(?P<gridLabel>(?P<metricGridSpacing>[1-9]\\d*)m)-R\\d+m_V\\d{{3}}_s(?P<season>\\d)_{fileKey}"
+            projectionName: "utm"
+            templates:
+              SDIResourceIdentifier: copernicus_r_utm-wgs84_10_m_hrvpp-{productTypeShort}-{name}_p_2017-now_v01_r01
         templates:
           vppSeason: "S{season}"
           vppSubParameter: "{fileKey}"

@@ -81,6 +81,31 @@ def lookup_source() -> lookup.LookupSource:
             "c_gls_NDVI-STS_2015-2019-1211_GLOBE_PROBAV_V3.0.1",
             "ndvi-sts_global_1km_10daily_v3",
         ),
+        # HR-VPP lowres (EPSG:3857, 300m resampling of the 10m UTM products)
+        (
+            "ST_20170101T000000_S2_EURO-03857-SR10m-R300m_V102_PPI",
+            "clms_vpp_st-ppi_europe_utm_10m_10daily_v1",
+        ),
+        (
+            "ST_20200101T000000_S2_EURO-03857-SR10m-R300m_V104_PPI",
+            "clms_vpp_st-ppi_europe_utm_10m_10daily_v1",
+        ),
+        (
+            "ST_20210101T000000_S2_EURO-03857-SR10m-R300m_V105_QFLAG",
+            "clms_vpp_st-ppi_europe_utm_10m_10daily_v1",
+        ),
+        (
+            "VPP_2017_S2_EURO-03857-SR10m-R300m_V102_s1_SOSD",
+            "clms_vpp_vpp-sosd_europe_utm_10m_yearly_v1",
+        ),
+        (
+            "VPP_2020_S2_EURO-03857-SR10m-R300m_V104_s1_MAXV",
+            "clms_vpp_vpp-maxv_europe_utm_10m_yearly_v1",
+        ),
+        (
+            "VPP_2021_S2_EURO-03857-SR10m-R300m_V105_s2_QFLAG",
+            "clms_vpp_vpp-qflag_europe_utm_10m_yearly_v1",
+        ),
     ],
 )
 def test_retrieve_dataset_from_filename(filename, target, lookup_source):
